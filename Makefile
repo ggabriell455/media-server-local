@@ -7,7 +7,8 @@
 #
 #   make          lista os alvos
 #   make up       faz tudo até deixar tudo de pé
-#   make stop     para tudo (nada é removido)
+#   make up media sobe só a media, sem o Immich (aceita mais de um nome)
+#   make stop     para tudo (nada é removido); "make stop immich" para só o Immich
 #   make clean    remove containers, redes, volumes e imagens (os dados ficam)
 #   make purge    clean + APAGA os dados e os .env (pede confirmação digitada)
 #
@@ -22,9 +23,29 @@ SHELL         := /bin/bash
 .DEFAULT_GOAL := help
 
 ROOT      := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
-PROJECTS  := dockhand media immich
+ALL       := dockhand media immich
+PROJECTS  := $(ALL)
 RPROJECTS := immich media dockhand
 URLS      := Jellyfin:8096 Seerr:5055 Sonarr:8989 Radarr:7878 Bazarr:6767 Prowlarr:9696 qBittorrent:8080 Immich:2283 Dockhand:3000
+
+# Escolha dos projetos: "make up media" sobe só a media (sem o Immich) e
+# "make stop immich" para só o Immich. Vale apenas para up e stop; o nome do
+# projeto vira um alvo vazio. Também dá para usar PROJECTS="dockhand media" na linha de comando.
+ifneq ($(filter up stop,$(MAKECMDGOALS)),)
+ifeq ($(filter clean purge,$(MAKECMDGOALS)),)
+SELECT := $(filter $(ALL),$(MAKECMDGOALS))
+ifneq ($(SELECT),)
+PROJECTS  := $(filter $(SELECT),$(PROJECTS))
+RPROJECTS := $(filter $(SELECT),$(RPROJECTS))
+endif
+endif
+endif
+
+# Os nomes dos projetos são alvos "vazios" (existem pastas com o mesmo nome).
+# Sozinhos, não fazem nada: pedem para usar com up ou stop.
+.PHONY: $(ALL)
+$(ALL):
+	[ -n "$(filter up stop,$(MAKECMDGOALS))" ] || { echo " ✗ Use junto com up ou stop: make up $@" >&2; exit 1; }
 
 # Funções de shell compartilhadas. Cada alvo começa com $(LIB); como o Makefile
 # usa .ONESHELL, tudo roda em um único shell (bash) por alvo.
@@ -33,6 +54,7 @@ ROOT="$(ROOT)"
 cd "$$ROOT"
 projects="$(PROJECTS)"
 rprojects="$(RPROJECTS)"
+all="$(ALL)"
 if [ -t 1 ]; then B=$$'\033[1m'; G=$$'\033[32m'; Y=$$'\033[33m'; R=$$'\033[31m'; D=$$'\033[2m'; Z=$$'\033[0m'; else B=; G=; Y=; R=; D=; Z=; fi
 if [ "$$(id -u)" -eq 0 ]; then S=; else S=sudo; fi
 say()  { printf '%s==>%s %s\n' "$$B" "$$Z" "$$*"; }
@@ -109,6 +131,8 @@ endef
 help: ## Lista os alvos
 	@printf 'Atalhos para o setup. O passo a passo manual continua valendo (docs/setup-passo-a-passo.md).\n'
 	awk 'BEGIN{FS=":.*## "} /^##@/{printf "\n%s\n", substr($$0,5)} /^[a-zA-Z_-]+:.*## /{printf "  make %-9s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+	printf '\nEscolher projetos (só up e stop): make up media | make up media dockhand | make stop immich\n'
+	printf 'Projetos: dockhand, media, immich. Sem nome, vale para todos.\n'
 	printf '\nOpção: YES=1 pula a pergunta do "make clean" (ex.: make clean YES=1).\n'
 
 ##@ Tudo de uma vez
@@ -142,6 +166,7 @@ stop: ## Para todos os containers (nada é removido; "make up" inicia de novo)
 
 clean: ## Para e REMOVE containers, redes, volumes e imagens (dados em disco e .env ficam)
 	$(LIB)
+	[ -z "$(filter $(ALL),$(MAKECMDGOALS))" ] || die "make clean atua em todos os projetos: tire o nome do projeto do comando."
 	say "Vai remover containers, redes, volumes do Docker e as imagens baixadas."
 	echo "    Seus dados em disco e os arquivos .env NÃO são apagados."
 	confirm "Continuar?" || die "Cancelado."
@@ -151,7 +176,8 @@ clean: ## Para e REMOVE containers, redes, volumes e imagens (dados em disco e .
 purge: ## CUIDADO: faz o clean e APAGA os dados (configs, mídia, fotos) e os .env
 	$(LIB)
 	$(FSLIB)
-	for p in $$projects; do
+	[ -z "$(filter $(ALL),$(MAKECMDGOALS))" ] || die "make purge atua em todos os projetos: tire o nome do projeto do comando."
+	for p in $$all; do
 	  [ -f "$$p/.env" ] || die "$$p/.env não existe: sem ele não sei quais pastas apagar."
 	done
 	declare -a targets=()
@@ -168,7 +194,7 @@ purge: ## CUIDADO: faz o clean e APAGA os dados (configs, mídia, fotos) e os .e
 	  sz=$$(du -sh "$$t" 2>/dev/null | cut -f1 || true)
 	  printf '  - %s  (%s)\n' "$$t" "$${sz:-vazia ou inexistente}"
 	done
-	printf '  - os arquivos .env de: %s\n' "$$projects"
+	printf '  - os arquivos .env de: %s\n' "$$all"
 	printf '\nTambém remove containers, redes, volumes e imagens do Docker.\n'
 	printf 'A pasta do repositório (%s) NÃO é tocada. As pastas acima ficam vazias.\n' "$$ROOT"
 	printf 'Faça backup antes (docs/operacao-backup-acesso.md): fotos e banco do Immich não têm volta.\n\n'
@@ -182,7 +208,7 @@ purge: ## CUIDADO: faz o clean e APAGA os dados (configs, mídia, fotos) e os .e
 	  say "Apagando o conteúdo de $$t"
 	  wipe_dir "$$t"
 	done
-	for p in $$projects; do run rm -f "$$p/.env"; done
+	for p in $$all; do run rm -f "$$p/.env"; done
 	ok "Tudo apagado. Para recomeçar do zero: make up"
 
 ##@ Utilidades
@@ -219,7 +245,7 @@ env: ## Passos 3 e 6: cria os .env (UID/GID, GID do docker, senha do Immich) e o
 	say "Preparando os arquivos .env"
 	[ "$$(id -u)" -ne 0 ] || die "Não rode o make como root (sudo make): os .env ficariam com PUID=0. Rode como usuário comum."
 	created=""
-	for p in $$projects; do
+	for p in $$all; do
 	  [ -f "$$p/.env.example" ] || die "$$p/.env.example não encontrado"
 	  if [ -f "$$p/.env" ]; then
 	    ok "$$p/.env já existe (mantido)"
@@ -254,7 +280,7 @@ env: ## Passos 3 e 6: cria os .env (UID/GID, GID do docker, senha do Immich) e o
 	  ok "immich/.env: senha do Postgres gerada"
 	fi
 	[ -n "$$(envval immich DB_PASSWORD)" ] || die "immich/.env sem a linha DB_PASSWORD="
-	for p in $$projects; do chmod 600 "$$p/.env"; done
+	for p in $$all; do chmod 600 "$$p/.env"; done
 	for p in media immich; do
 	  if [ -f "$$p/docker-compose.override.example.yml" ] && [ ! -f "$$p/docker-compose.override.yml" ]; then
 	    cp "$$p/docker-compose.override.example.yml" "$$p/docker-compose.override.yml"

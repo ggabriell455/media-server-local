@@ -27,7 +27,9 @@ O [`Makefile`](../Makefile) na raiz do repositório é um **atalho**: cada alvo 
 |---|---|---|
 | `make` ou `make help` | Lista os alvos | |
 | **`make up`** | **Tudo até ficar de pé:** roda o `setup` e sobe `dockhand`, `media` e `immich` (nessa ordem), mostrando containers e endereços | Passos 2 a 9 |
+| **`make up media`** | Só os projetos citados: sobe a `media` **sem o Immich** (nem o Dockhand). Aceita mais de um nome: `make up dockhand media` | |
 | **`make stop`** | Para todos os containers (ordem inversa). Nada é removido: `make up` os inicia de novo | |
+| **`make stop immich`** | Para só o Immich, deixando o resto no ar | |
 | **`make clean`** | Remove containers, redes, volumes do Docker e imagens baixadas. **Os dados em disco e os `.env` ficam.** Pergunta `[s/N]` | |
 | **`make purge`** | O `clean` **mais a remoção do conteúdo** das pastas de dados, configuração e fotos, e dos `.env`. Exige digitar uma frase | |
 | `make status` | Mostra containers e endereços de acesso | Passo 9 |
@@ -83,6 +85,7 @@ make up
 - **`make env`:** cria cada `.env` a partir do `.env.example` **apenas se ele não existir**. Nos arquivos novos, define `PUID`/`PGID` com o seu `id -u`/`id -g` e `DOCKER_GID` com o grupo dono do socket `/var/run/docker.sock` (ou, se não houver socket, o do grupo `docker`). A `DB_PASSWORD` do Immich é gerada **somente se estiver vazia**: uma senha existente nunca é sobrescrita, porque trocá-la depois que o banco foi criado o deixa inacessível. Os `.env` ficam com permissão `600`. Também cria `media/docker-compose.override.yml` e `immich/docker-compose.override.yml` a partir dos `docker-compose.override.example.yml` **apenas se eles não existirem**: o padrão traz só o que vale para qualquer servidor (rotação de logs, política de reinício); a aceleração por GPU e o IP ficam **comentados** para você descomentar conforme o seu hardware ([Hardware e ajustes desta máquina](hardware-desta-maquina.md)).
 - **`make dirs`:** cria **somente as pastas que faltam**, incluindo a do banco do Immich, e nunca altera o dono nem o conteúdo de pastas que já existem. Usa `sudo install -d` quando o local não é gravável por você (como `/srv`). A pasta do Seerr é sempre `1000:1000`. Avisa se `torrents/` e `media/` estiverem em discos diferentes (sem hardlinks, o espaço dobra).
 - **`make up`:** pode ser repetido à vontade, pois só cria o que falta. Se um projeto falhar, os outros continuam a subir e, no fim, o `make` lista quais falharam. Para investigar, use o [passo a passo](setup-passo-a-passo.md) e os logs: `cd <projeto> && docker compose logs`.
+- **Escolher projetos (`up` e `stop`):** os nomes são `dockhand`, `media` e `immich`. Sem nome, vale para todos. Quem ficou de fora não é tocado, mas `make env` e `make dirs` continuam preparando os `.env` e as pastas de todos (é só preparo, nada sobe). `make clean` e `make purge` não aceitam nome: atuam em tudo, e o `make` recusa se você tentar. Com `restart: unless-stopped`, o que foi parado (`make stop immich`) continua parado depois de reiniciar o PC.
 - **`make stop`:** usa `docker compose stop`. Containers, imagens, volumes e dados continuam onde estão.
 - **`make clean`:** usa `docker compose down --remove-orphans --volumes --rmi all` em cada projeto. Remove os **volumes do Docker** e as **imagens**, não os dados em disco (`/srv/...`).
 

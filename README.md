@@ -76,7 +76,8 @@ O `make` é um **atalho**, não um substituto do [setup passo a passo](docs/setu
 | Comando | O que faz |
 |---|---|
 | `make up` | Faz tudo até ficar de pé |
-| `make stop` | Para tudo (nada é removido) |
+| `make up media` | Sobe só a `media`, sem o Immich (aceita `dockhand`, `media` e `immich`, juntos ou separados) |
+| `make stop` | Para tudo (nada é removido); `make stop immich` para só o Immich |
 | `make clean` | Remove containers, redes, volumes e imagens; **os dados ficam** |
 | `make purge` | O `clean` mais a **remoção dos dados** e dos `.env` (confirmação digitada) |
 
