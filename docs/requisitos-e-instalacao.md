@@ -24,14 +24,14 @@ CPU x86-64: o container de aprendizado de máquina do Immich v3 exige o nível *
 |---|---|---|
 | Linux 64-bit (Ubuntu Server 22.04/24.04 ou Debian 12+) | Sistema do servidor | `cat /etc/os-release` |
 | **Docker Engine** | Executa os containers | `docker --version` |
-| **Docker Compose v2** (plugin `docker compose`) | Sobe cada projeto a partir do `docker-compose.yml`. O antigo `docker-compose` (com hífen) **não** é suportado pelo Immich | `docker compose version` |
+| **Docker Compose v2** (plugin `docker compose`) | Sobe cada projeto a partir do `docker-compose.yml`. O antigo `docker-compose` (com hífen) **não** é suportado pelo Immich. O override do Immich exige a versão **2.24.4** ou superior | `docker compose version` |
 | **git** | Clonar e versionar este repositório | `git --version` |
 | *Opcional:* **make** (GNU) | Atalhos `make up`, `make stop` e `make clean` (veja a [seção Atalhos com `make`](atalhos-make.md)) | `make --version` |
 | **curl** | Baixar arquivos e chaves | `curl --version` |
 | **openssl** | Gerar a senha do banco | `openssl version` |
 | `ca-certificates` | Validar conexões HTTPS | (instalado com o `curl`) |
 | *Opcional:* **Tailscale** | Acesso remoto seguro, sem abrir portas | `tailscale version` |
-| *Opcional:* **GitHub CLI (`gh`)** | Login no GitHub (repositório privado) | `gh --version` |
+| *Opcional:* **GitHub CLI (`gh`)** | Login no GitHub (necessário se o repositório estiver privado) | `gh --version` |
 | *Opcional:* driver de GPU | Transcodificação por hardware no Jellyfin (Intel/AMD: `/dev/dri`) | `ls /dev/dri` |
 
 ## Instalação das dependências

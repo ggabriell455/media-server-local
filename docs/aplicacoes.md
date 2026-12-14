@@ -8,7 +8,7 @@
 
 - **O que é:** servidor de mídia open source e gratuito, alternativa ao Plex e ao Emby. Sem conta obrigatória e sem telemetria.
 - **Para que serve:** organiza sua biblioteca com capas, sinopses, elenco e legendas, e transmite para TV, celular, navegador, etc. Converte (transcodifica) o vídeo quando o dispositivo não suporta o formato original.
-- **Papel no ecossistema:** só **reproduz**. Quem traz os arquivos para a pasta é o Radarr/Sonarr. A pasta de mídia é montada como **somente leitura** (`:ro`), então o Jellyfin não consegue apagar seus arquivos.
+- **Papel no ecossistema:** só **reproduz**. Quem traz os arquivos para a pasta é o Radarr/Sonarr. A pasta de mídia é montada **com escrita**, para você poder excluir arquivos pela interface. Para uma biblioteca somente leitura, acrescente `:ro` ao volume no [compose](../media/docker-compose.yml).
 - **Dados:** configuração em `/srv/config/jellyfin`; mídia em `/srv/data/media`.
 
 ## Radarr
@@ -67,7 +67,7 @@
   | `immich_postgres` | Banco de dados (com extensão vetorial) |
   | `immich_redis` | Cache e filas (Valkey, compatível com Redis) |
 
-- **Observação:** o `docker-compose.yml` do Immich é uma **cópia sem alterações** do compose oficial da release. Não o edite: personalize pelo `.env`.
+- **Observação:** o `docker-compose.yml` do Immich é uma **cópia sem alterações** do compose oficial da release. Não o edite: personalize pelo `.env` e pelo `docker-compose.override.yml`.
 
 ## Dockhand
 
@@ -87,7 +87,7 @@ Ordem em que o Compose sobe os containers (`depends_on`):
 | Seerr | Jellyfin, Sonarr, Radarr |
 | immich-server | redis, database |
 
-`depends_on` só controla a **ordem de início**, não garante que o outro serviço já esteja pronto. Se algo falhar logo no primeiro `up`, rode `docker compose up -d` de novo.
+Na stack `media`, o `depends_on` usa `condition: service_healthy`: o serviço só inicia depois que as dependências passam no *healthcheck*. No `immich`, o compose oficial controla apenas a **ordem de início**, sem esperar o outro serviço ficar pronto. Se algo falhar logo no primeiro `up`, rode `docker compose up -d` de novo.
 
 Os containers do mesmo projeto se enxergam pelo **nome do container**. Por isso, na configuração, use `http://sonarr:8989` em vez do IP do servidor.
 

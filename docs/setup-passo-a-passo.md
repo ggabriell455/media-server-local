@@ -115,7 +115,7 @@ findmnt /srv/data        # deve mostrar o disco montado
 
 ## Passo 5: clonar o repositório
 
-O repositório é **privado**, então é preciso estar autenticado no GitHub. A senha da conta **não** funciona para `git` via HTTPS: use o GitHub CLI, um token ou uma chave SSH.
+Se o repositório estiver **privado**, é preciso estar autenticado no GitHub (se estiver público, um `git clone https://github.com/ggabriell455/media-server-local.git /srv/stacks` basta). A senha da conta **não** funciona para `git` via HTTPS: use o GitHub CLI, um token ou uma chave SSH.
 
 **Opção A: GitHub CLI (mais simples, e a única que sempre funciona independente do protocolo escolhido)**
 
@@ -127,7 +127,7 @@ gh auth login
 Escolha `GitHub.com`, depois `HTTPS` **ou** `SSH` (tanto faz), e `Login with a web browser`. Confirme com `gh auth status` e clone com o próprio `gh`, que descobre sozinho o protocolo certo:
 
 ```bash
-gh repo clone ggabriell455/midia-server-local /srv/stacks
+gh repo clone ggabriell455/media-server-local /srv/stacks
 cd /srv/stacks
 ```
 
@@ -144,7 +144,7 @@ Copie a chave pública exibida em **GitHub → Settings → SSH and GPG keys →
 
 ```bash
 ssh -T git@github.com
-git clone git@github.com:ggabriell455/midia-server-local.git /srv/stacks
+git clone git@github.com:ggabriell455/media-server-local.git /srv/stacks
 cd /srv/stacks
 ```
 
@@ -167,6 +167,9 @@ sed -i "s/^DOCKER_GID=.*/DOCKER_GID=$(getent group docker | cut -d: -f3)/" dockh
 # Senha do banco do Immich
 sed -i "s/^DB_PASSWORD=.*/DB_PASSWORD=$(openssl rand -hex 16)/" immich/.env
 chmod 600 immich/.env
+
+# Ajustes locais (no Immich, é o que limita a porta a IPv4). Não sobrescreve os que já existem
+for p in media immich; do cp -n "$p/docker-compose.override.example.yml" "$p/docker-compose.override.yml"; done
 ```
 
 Revise os arquivos (`nano media/.env`, etc.) e confirme que os caminhos batem com as pastas do passo 4. Guarde o conteúdo dos `.env` em um gerenciador de senhas: eles **não** vão para o Git.

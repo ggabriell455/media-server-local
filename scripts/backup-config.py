@@ -26,6 +26,7 @@ import sys
 import tarfile
 import tempfile
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -116,7 +117,27 @@ def stage_project(stage):
         pass
 
 
+@contextmanager
+def atomic_path(final):
+    """Caminho temporário (.part) que só recebe o nome definitivo se a gravação terminar.
+
+    Assim um backup interrompido nunca é contado como válido pela rotação nem pelo --if-older.
+    """
+    part = final.with_name(final.name + ".part")
+    try:
+        yield part
+        os.replace(part, final)
+    finally:
+        part.unlink(missing_ok=True)
+
+
 def rotate(folder):
+    # sobras de execuções mortas no meio (queda de energia, kill); 24 h de folga para não
+    # apagar a gravação de outra execução em andamento
+    for part in folder.glob("midia-config-*.tar.gz.part"):
+        if time.time() - part.stat().st_mtime > 24 * 3600:
+            part.unlink()
+            log(f"removido backup incompleto: {part.name}")
     for old in sorted(folder.glob("midia-config-*.tar.gz"))[:-KEEP]:
         old.unlink()
         log(f"removido backup antigo: {old.name}")
@@ -146,7 +167,7 @@ def main():
         stage = Path(tmp) / "midia-server"
         files, dbs, skipped, bad_dbs = stage_config(stage)
         stage_project(stage)
-        with tarfile.open(archive, "w:gz") as tar:
+        with atomic_path(archive) as part, tarfile.open(part, "w:gz") as tar:
             tar.add(stage, arcname="midia-server")
     size_mb = archive.stat().st_size / 1e6
     log(f"backup ok: {archive} ({size_mb:.1f} MB; {files} arquivos, {dbs} bancos SQLite, {skipped} ignorados)")
@@ -156,7 +177,8 @@ def main():
     if SECOND_DEST:
         second = Path(SECOND_DEST)
         if second.is_dir():
-            shutil.copy2(archive, second / name)
+            with atomic_path(second / name) as part:
+                shutil.copy2(archive, part)
             rotate(second)
             log(f"cópia extra gravada em {second}")
         else:

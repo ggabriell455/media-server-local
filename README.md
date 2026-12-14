@@ -58,11 +58,11 @@ As dependências de inicialização entre os serviços e o motivo da pasta únic
 
 ## Início rápido
 
-Precisa de Linux 64-bit com **Docker + Compose v2**, **git** e **make** (instalação: [Requisitos e dependências](docs/requisitos-e-instalacao.md)). O repositório é **privado**: faça login no GitHub antes de clonar ([como](docs/setup-passo-a-passo.md#passo-5-clonar-o-repositório)).
+Precisa de Linux 64-bit com **Docker + Compose v2**, **git** e **make** (instalação: [Requisitos e dependências](docs/requisitos-e-instalacao.md)). Se o repositório estiver privado, faça login no GitHub antes de clonar ([como](docs/setup-passo-a-passo.md#passo-5-clonar-o-repositório)).
 
 ```bash
 sudo install -d -o "$USER" -g "$(id -gn)" /srv/stacks
-gh repo clone ggabriell455/midia-server-local /srv/stacks
+gh repo clone ggabriell455/media-server-local /srv/stacks
 cd /srv/stacks
 make up
 ```
@@ -103,7 +103,7 @@ midia-server-local/
 │   └── .env.example
 ├── immich/
 │   ├── docker-compose.yml   # cópia sem alterações do compose oficial (v3.4.2)
-│   ├── docker-compose.override.example.yml  # modelo do override local (logs, reinício, GPU comentada)
+│   ├── docker-compose.override.example.yml  # modelo do override local (logs, reinício, porta IPv4, GPU comentada)
 │   └── .env.example
 └── dockhand/
     ├── docker-compose.yml   # Dockhand (projeto separado de propósito)

@@ -1,4 +1,4 @@
-# Exemplo de ajustes LOCAIS do Immich (rotação de logs, política de reinício, GPU).
+# Exemplo de ajustes LOCAIS do Immich (rotação de logs, política de reinício, porta, GPU).
 #
 # O docker-compose.yml do Immich é cópia do oficial e não se edita; o que fica aqui sobrevive
 # às atualizações. Copie para docker-compose.override.yml (o Git ignora esse arquivo e o
@@ -29,6 +29,11 @@ services:
   immich-server:
     restart: unless-stopped
     logging: *default-logging
+    # Só IPv4, como nas outras stacks: assim um endereço IPv6 global do provedor não deixa o
+    # Immich acessível pela internet. O "!override" substitui a porta do compose oficial em vez
+    # de somar outra (requer Docker Compose 2.24.4 ou superior).
+    ports: !override
+      - "0.0.0.0:2283:2283"
 
     # OPÇÃO: transcodificação de vídeo na GPU NVIDIA (NVENC). Requer o nvidia-container-toolkit
     # no servidor (veja docs/hardware-desta-maquina.md). Depois escolha NVENC em Administração >

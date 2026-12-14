@@ -107,7 +107,9 @@ mk() {
 safe_path() {
   p=$$1
   case "$$p" in /*) ;; *) return 1;; esac
-  case "$$p" in */..|*/../*|*/.|*/./*) return 1;; esac
+  # Só aceita o caminho na forma canônica: barra no final, "//", "." , ".." e atalhos
+  # (symlinks) disfarçam uma pasta proibida e passariam pelas comparações abaixo.
+  [ "$$(realpath -m -- "$$p")" = "$$p" ] || return 1
   depth=$$(printf '%s' "$$p" | tr -cd '/' | wc -c)
   [ "$$depth" -ge 2 ] || return 1
   case "$$p" in
@@ -116,7 +118,7 @@ safe_path() {
     /home/*/*) ;;
     /home/*) return 1;;
   esac
-  case "$$ROOT/" in "$$p"/*) return 1;; esac
+  case "$$(realpath -m -- "$$ROOT")/" in "$$p"/*) return 1;; esac
   return 0
 }
 wipe_dir() {
@@ -184,7 +186,7 @@ purge: ## CUIDADO: faz o clean e APAGA os dados (configs, mídia, fotos) e os .e
 	for spec in media:CONFIG_DIR media:DATA_DIR immich:UPLOAD_LOCATION immich:DB_DATA_LOCATION dockhand:DOCKHAND_DIR; do
 	  v=$$(envval "$${spec%%:*}" "$${spec##*:}")
 	  [ -n "$$v" ] || die "$${spec##*:} está vazio em $${spec%%:*}/.env"
-	  safe_path "$$v" || die "Caminho recusado por segurança: $$v"
+	  safe_path "$$v" || die "Caminho recusado por segurança: $$v (use o caminho completo, sem barra no final, sem '..' e sem atalhos)"
 	  dup=0
 	  for t in "$${targets[@]:-}"; do [ "$$t" = "$$v" ] && dup=1; done
 	  [ "$$dup" = 1 ] || targets+=("$$v")

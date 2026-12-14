@@ -81,7 +81,7 @@ docker exec -t immich_postgres pg_dump --clean --if-exists --dbname=immich --use
 
 ### Backup das configurações
 
-O script [`scripts/backup-config.py`](../scripts/backup-config.py) gera um `.tar.gz` datado em `~/backups/midia-server` com as configurações de todos os apps e os `.env`/compose. Ele **não precisa de `sudo`** e copia os bancos SQLite com a API de backup do SQLite, que dá uma cópia consistente com o app rodando (um `tar` simples pode pegar o banco no meio de uma gravação). Ignora caches, logs e o banco do Immich (para ele use o dump acima) e mantém os 14 últimos.
+O script [`scripts/backup-config.py`](../scripts/backup-config.py) gera um `.tar.gz` datado em `~/backups/midia-server` com as configurações de todos os apps e os `.env`/compose. Ele **não precisa de `sudo`** e copia os bancos SQLite com a API de backup do SQLite, que dá uma cópia consistente com o app rodando (um `tar` simples pode pegar o banco no meio de uma gravação). Ignora caches, logs e o banco do Immich (para ele use o dump acima) e mantém os 14 últimos. O arquivo é gravado como `.part` e só ganha o nome definitivo ao terminar: um backup interrompido não conta como válido.
 
 ```bash
 make backup-config
@@ -129,7 +129,7 @@ A potência da CPU (watts) só aparece se o contador RAPL for legível, e por pa
 
 Não abra portas no roteador. Use uma VPN privada como o [Tailscale](https://tailscale.com/):
 
-1. Instale no servidor (seção [5.3](requisitos-e-instalacao.md#opcional-tailscale)) e rode `sudo tailscale up`.
+1. Instale no servidor ([Tailscale](requisitos-e-instalacao.md#opcional-tailscale)) e rode `sudo tailscale up`.
 2. Instale o app do Tailscale no celular/notebook e entre na mesma conta.
 3. Descubra o IP do servidor na VPN e use no lugar do IP local:
 

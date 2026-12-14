@@ -16,8 +16,10 @@ services:
     container_name: dockhand
     restart: unless-stopped
     logging: *default-logging
+    # Publicada em 0.0.0.0 (só IPv4), como na stack de mídia: assim um endereço IPv6 global
+    # do provedor não deixa o Dockhand acessível pela internet.
     ports:
-      - 3000:3000
+      - "0.0.0.0:3000:3000"
     environment:
       - PUID=${PUID}
       - PGID=${PGID}
